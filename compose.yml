@@ -1,0 +1,62 @@
+services:
+  shopeasy:
+    build: .
+    container_name: shopeasy_app
+    ports:
+      - "5000:5000"
+    cpus: 1.0
+    mem_limit: 512m
+    environment:
+      APP_ENV: production
+      APP_NAME: ShopEasy
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: shopeasy
+      DB_USER: shopeasyuser
+      DB_PASSWORD: shopeasy_dev_password
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    volumes:
+      - shopeasy_uploads:/app/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  mysql:
+    image: mysql:8.4
+    container_name: shopeasy_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root_dev_password
+      MYSQL_DATABASE: shopeasy
+      MYSQL_USER: shopeasyuser
+      MYSQL_PASSWORD: shopeasy_dev_password
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: shopeasy_redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+volumes:
+  shopeasy_uploads:
+  mysql_data:
